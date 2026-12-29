@@ -1,4 +1,5 @@
 {
+  "中文转写需要先下载 Whisper 多语言模型（如 Small）。": "Download a multilingual Whisper model (e.g. Small) for Chinese transcription.",
   "本次授权包含云文档权限（可选，授权后再开启同步）": "Request document access on login (optional, enable sync separately)",
   "Parakeet 不支持中文。请先选择 Whisper 多语言模型，再选择中文。": "Parakeet does not support Chinese. Choose a multilingual Whisper model, then select Chinese.",
   "Parakeet 不支持中文，点击选择 Whisper 多语言模型": "Parakeet does not support Chinese. Choose a multilingual Whisper model.",

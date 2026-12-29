@@ -28,7 +28,7 @@ interface TranscriptModelConfig {
  * @param transcriptModelConfig - User's saved model configuration from context
  * @returns Object containing available models, selected model key, loading state, and fetch function
  */
-export function useTranscriptionModels(transcriptModelConfig: TranscriptModelConfig | undefined) {
+export function useTranscriptionModels(transcriptModelConfig: TranscriptModelConfig | undefined, language: string) {
   const [availableModels, setAvailableModels] = useState<ModelOption[]>([]);
   const [selectedModelKey, setSelectedModelKey] = useState<string>('');
   const [loadingModels, setLoadingModels] = useState(false);
@@ -110,9 +110,15 @@ export function useTranscriptionModels(transcriptModelConfig: TranscriptModelCon
     userSelectedRef.current = false;
   }, []);
 
+  // Derive synchronously so changing language never submits a stale provider.
+  const models = language === 'zh'
+    ? availableModels.filter(m => m.provider === 'whisper' && !/[._-]en(?:[._-]|$)/i.test(m.name))
+    : availableModels;
+  const selected = models.find(m => m.provider + ':' + m.name === selectedModelKey)
+    ?? models.find(m => m.name === 'small') ?? models[0];
   return {
-    availableModels,
-    selectedModelKey,
+    availableModels: models,
+    selectedModelKey: selected ? selected.provider + ':' + selected.name : '',
     setSelectedModelKey: setSelectedModelKeyWithTracking,
     loadingModels,
     fetchModels,

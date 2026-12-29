@@ -93,7 +93,7 @@ export function ImportAudioDialog({
     loadingModels,
     fetchModels,
     resetSelection,
-  } = useTranscriptionModels(transcriptModelConfig);
+  } = useTranscriptionModels(transcriptModelConfig, selectedLang);
 
   const handleImportComplete = useCallback((result: ImportResult) => {
     toast.success(uiText("Import complete! {0} segments created.", result.segments_count));
@@ -346,7 +346,10 @@ export function ImportAudioDialog({
                             <Globe className="h-4 w-4 text-muted-foreground" />
                             <span className="text-sm font-medium">{uiText("会议语言")}</span>
                           </div>
-                          <Select value={selectedLang} onValueChange={setSelectedLang}>
+                          {selectedLang === 'zh' && !loadingModels && !availableModels.length && (
+                  <p role="alert">{uiText("中文转写需要先下载 Whisper 多语言模型（如 Small）。")}</p>
+                )}
+                <Select value={selectedLang} onValueChange={setSelectedLang}>
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder={uiText("Select language")} />
                             </SelectTrigger>
@@ -442,7 +445,7 @@ export function ImportAudioDialog({
               <Button
                 onClick={handleStartImport}
                 className="bg-blue-600 hover:bg-blue-700"
-                disabled={!fileInfo}
+                disabled={!fileInfo || (selectedLang === 'zh' && (loadingModels || !selectedModel))}
               >
                 <Upload className="h-4 w-4 mr-2" />
                 {uiText("Import")}

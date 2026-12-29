@@ -73,7 +73,7 @@ export function RetranscribeDialog({
     loadingModels,
     fetchModels,
     resetSelection,
-  } = useTranscriptionModels(transcriptModelConfig);
+  } = useTranscriptionModels(transcriptModelConfig, selectedLang);
 
   // Stable refs for callbacks to avoid listener re-registration
   const onCompleteRef = useRef(onComplete);
@@ -304,6 +304,9 @@ export function RetranscribeDialog({
                   <Globe className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm font-medium">{uiText("会议语言")}</span>
                 </div>
+                {selectedLang === 'zh' && !loadingModels && !availableModels.length && (
+                  <p role="alert">{uiText("中文转写需要先下载 Whisper 多语言模型（如 Small）。")}</p>
+                )}
                 <Select value={selectedLang} onValueChange={setSelectedLang}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={uiText("Select language")} />
@@ -393,7 +396,7 @@ export function RetranscribeDialog({
               <Button
                 onClick={handleStartRetranscription}
                 className="bg-blue-600 hover:bg-blue-700"
-                disabled={!meetingFolderPath}
+                disabled={!meetingFolderPath || (selectedLang === 'zh' && (loadingModels || !selectedModelDetails))}
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
                 {uiText("Start Retranscription")}

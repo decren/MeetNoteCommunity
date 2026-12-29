@@ -1,3 +1,22 @@
+# MeetNote Community · Mac 源码安装
+
+基于 Meetily Community 的独立内测分支。下方英文内容为上游说明，安装本分支请用以下步骤。适用于 Apple Silicon、macOS 14.2 及以上。首次编译可能超过半小时，请预留充足磁盘空间。无需下载未公证的 DMG。
+
+1. 准备 Xcode 命令行工具（首次运行 `xcode-select --install` 后等安装完成）、[Rust stable](https://rustup.rs/)、Node.js 22、CMake、pnpm 9.15.9。可用 Homebrew 安装 CMake，使用 `npm install -g pnpm@9.15.9` 安装 pnpm。
+2. 在终端执行以下命令。脚本会安装锁定的前端依赖、下载并校验 FFmpeg 源码、编译 FFmpeg 和 llama-helper，然后构建本地调试版应用。
+
+```bash
+git clone https://github.com/decren/MeetNoteCommunity.git
+cd MeetNoteCommunity
+bash scripts/mac-source.sh
+```
+
+3. 成功后 Finder 会选中 `target/debug/bundle/macos/MeetNote Community.app`。退出旧版后将新应用复制到“应用程序”。请勿关闭系统安全保护。
+4. 允许麦克风和系统音频权限。下载 Whisper Small 多语言模型，会议语言选中文。不要用 Parakeet 转写中文。摘要模型可选，无需 Ollama 或飞书账号。旧会议需重新转写，先备份已有内容。
+5. 获得参会者同意后先用模拟内容试录。检查双方声音、字幕和停录状态。外部 CLI 或云端模型可能将文字传出本机，请勿用于未获授权的会议。
+
+---
+
 # MeetNote Community 0.7.1 · macOS 内测
 
 基于 [Meetily v0.5.1](https://github.com/Zackriya-Solutions/meetily/tree/f175a69) 的独立源码快照。上游文档和许可保留在下方，原项目发布工作流未启用。
