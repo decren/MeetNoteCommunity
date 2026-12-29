@@ -3,6 +3,10 @@ set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
 [[ "$(uname -sm)" == "Darwin arm64" ]] || { echo "请使用 Apple Silicon Mac 原生终端"; exit 1; }
+if ! xcodebuild -version >/dev/null 2>&1; then
+  echo "请安装完整 Xcode 并在 Xcode 设置中选择命令行工具版本。用 xcodebuild -version 确认后重试。"
+  exit 1
+fi
 for tool in cargo rustc node pnpm cmake; do
   command -v "$tool" >/dev/null || { echo "缺少 ${tool}，请查看 README"; exit 1; }
 done
