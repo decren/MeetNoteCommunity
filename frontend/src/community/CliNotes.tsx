@@ -19,6 +19,16 @@ import {
 } from "./cliJobs";
 
 const names = { codex: "Codex CLI", claude: "Claude Code" };
+const preference = "meetnote.summary.provider";
+let requestNumber = 0;
+let savedNumber = 0;
+function remember(value: Provider | "local", order: number) {
+  if (order < savedNumber) return;
+  savedNumber = order;
+  try {
+    localStorage.setItem(preference, value);
+  } catch { /* Storage may be disabled. */ }
+}
 const selection = new Map<string, Provider | "local">();
 function Elapsed({ start }: { start: number }) {
   const [now, tick] = useState(Date.now);
@@ -51,7 +61,13 @@ export function CliNotes({
   const [choosing, setChoosing] = useState(false);
   const [choice, setChoice] = useState(tab);
   const choose = () => {
-    setChoice(tab);
+    let next = tab;
+    try {
+      const saved = localStorage.getItem(preference);
+      if (saved === "local" || saved === "codex" || saved === "claude")
+        next = saved;
+    } catch { /* Use the current tab. */ }
+    setChoice(next);
     setChoosing(true);
   };
   function view(p: typeof tab) {
@@ -91,9 +107,11 @@ export function CliNotes({
   };
   function generate() {
     if (busy || loading) return;
+    const order = ++requestNumber;
     const provider = choice;
     if (provider === "local") {
       view(provider);
+      remember(provider, order);
       start();
       return;
     }
@@ -101,6 +119,7 @@ export function CliNotes({
     void runJob(id + ":" + provider, () =>
       invoke<string | null>("cli_notes", { meetingId: id, provider, zh }),
     ).then((ok) => {
+      if (ok) remember(provider, order);
       if (ok)
         toast.success(names[provider] + (zh ? " 纪要已生成" : " notes ready"));
     });
@@ -151,8 +170,8 @@ export function CliNotes({
                 ? "使用当前摘要模型、语言和模板。"
                 : "Uses your configured model, language and template."
               : zh
-                ? "逐字稿可能发至外部服务并消耗额度。新结果将替换该 Agent 的草稿。"
-                : "External processing may incur charges. Success replaces this agent’s draft."}
+                ? "请确认有权分享。逐字稿可能发至外部服务并消耗额度。新结果将替换该 Agent 的草稿。"
+                : "Confirm permission to share. External processing may incur charges. Success replaces this agent’s draft."}
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {(choice === "local" || jobs[choice]) && (
@@ -247,7 +266,7 @@ export function CliNotes({
                   ? "可切换会议，请保持应用运行。"
                   : "Switch meetings freely. Keep the app running."
                 : zh
-                  ? "逐字稿可能发往云端并消耗额度。草稿仅在本次运行中保留，退出前请另存。"
+                  ? "请确认有权分享。逐字稿可能发往云端并消耗额度。草稿仅在本次运行中保留，退出前请另存。"
                   : "Cloud processing and charges may apply. Save drafts before quitting."}
             </p>
             {job?.error && (

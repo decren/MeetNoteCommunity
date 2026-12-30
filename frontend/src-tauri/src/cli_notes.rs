@@ -14,7 +14,7 @@ fn executable(provider: &str) -> Result<PathBuf,String> {
 pub async fn cli_notes(app:tauri::AppHandle,state:tauri::State<'_,crate::state::AppState>,meeting_id:String,provider:String,zh:bool)->Result<Option<String>,String>{
     let path=executable(&provider)?;
     let rows:Vec<(Option<f64>,String)>=sqlx::query_as("SELECT audio_start_time,transcript FROM transcripts WHERE meeting_id=? ORDER BY audio_start_time,timestamp")
-        .bind(meeting_id).fetch_all(state.db_manager.pool()).await.map_err(|_|"database")?;
+        .bind(&meeting_id).fetch_all(state.db_manager.pool()).await.map_err(|_|"database")?;
     let mut input=String::new();
     for (start,text) in rows{
         if text.trim().is_empty(){continue}
@@ -24,8 +24,19 @@ pub async fn cli_notes(app:tauri::AppHandle,state:tauri::State<'_,crate::state::
     if input.is_empty(){return Err("empty".into())}
     let size=input.chars().count();
     if size>50000{return Err("long".into())}
-    let message=if zh{format!("将本场逐字稿（{size} 字）交给 {provider} CLI 生成纪要。内容可能发送至外部服务并消耗账号额度。请确认有权分享。不会发送音频或覆盖已有纪要。")}else{format!("Send this transcript ({size} characters) to {provider} CLI? External processing and account charges may apply. Confirm permission to share. No audio or existing notes will be sent.")};
-    if !app.dialog().message(message).title("MeetNote Community").buttons(MessageDialogButtons::OkCancel).blocking_show(){return Ok(None)}
+    // Only remember consent for this exact input during this app process.
+    use sha2::{Digest, Sha256};
+    use std::{collections::HashSet, sync::{Mutex, OnceLock}};
+    type Consent = (String, PathBuf, [u8; 32]);
+    static APPROVED: OnceLock<Mutex<HashSet<Consent>>> = OnceLock::new();
+    let approved = APPROVED.get_or_init(Default::default);
+    let key: Consent = (meeting_id, path.clone(), Sha256::digest(input.as_bytes()).into());
+    let known = approved.lock().map_err(|_| "consent")?.contains(&key);
+    if !known {
+        let message=if zh{format!("将本场逐字稿（{size} 字）交给 {provider} CLI 生成纪要。内容可能发送至外部服务并消耗账号额度。请确认有权分享。本次运行期间，同一会议的相同逐字稿使用此工具时不再弹窗。不会发送音频或覆盖已有纪要。")}else{format!("Send this transcript ({size} characters) to {provider} CLI? External processing and account charges may apply. Confirm permission to share. Approval applies to this exact meeting transcript and tool until you quit. No audio or existing notes will be sent.")};
+        if !app.dialog().message(message).title("MeetNote Community").buttons(MessageDialogButtons::OkCancel).blocking_show(){return Ok(None)}
+        approved.lock().map_err(|_| "consent")?.insert(key);
+    }
     let work=tempfile::tempdir().map_err(|_|"temp")?;
     let mut cmd=Command::new(path);
     cmd.current_dir(work.path()).env("PATH","/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
