@@ -1,3 +1,4 @@
+import { simplified } from '@/community/simplified';
 import { uiText } from '@/i18n/text';
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -117,7 +118,8 @@ export function usePaginatedTranscripts({
             );
 
             if (!isCurrentRequest(requestId)) return [];
-            const newTranscripts = response.transcripts;
+            const language = localStorage.getItem('primaryLanguage') || 'zh';
+            const newTranscripts = response.transcripts.map(t => ({ ...t, text: simplified(t.text, language) }));
 
             if (append) {
                 setTranscripts(prev => {

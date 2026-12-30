@@ -9,6 +9,8 @@ fn main() {
 
     #[cfg(target_os = "macos")]
     {
+        println!("cargo:rerun-if-changed=src/microphone.m");
+        cc::Build::new().file("src/microphone.m").flag("-fobjc-arc").flag("-fblocks").compile("mn_mic");
         println!("cargo:rustc-link-lib=framework=AVFoundation");
         println!("cargo:rustc-link-lib=framework=Cocoa");
         println!("cargo:rustc-link-lib=framework=Foundation");

@@ -6,6 +6,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { useIsLinux } from '@/hooks/usePlatform';
 
 interface PermissionWarningProps {
+  micAccess: number;
   hasMicrophone: boolean;
   hasSystemAudio: boolean;
   onRecheck: () => void;
@@ -13,11 +14,13 @@ interface PermissionWarningProps {
 }
 
 export function PermissionWarning({
+  micAccess,
   hasMicrophone,
   hasSystemAudio,
   onRecheck,
   isRechecking = false
 }: PermissionWarningProps) {
+  const [asking, setAsking] = React.useState(false);
   const isLinux = useIsLinux();
 
   // Don't show on Linux - permission handling is not needed
@@ -35,9 +38,15 @@ export function PermissionWarning({
   const openMicrophoneSettings = async () => {
     if (isMacOS) {
       try {
-        await invoke('open_system_settings', { preferencePane: 'Privacy_Microphone' });
+        setAsking(true);
+        if (micAccess === 0) await invoke('trigger_microphone_permission');
+        else await invoke('open_system_settings', { preferencePane: 'Privacy_Microphone' });
       } catch (error) {
-        console.error('Failed to open microphone settings:', error);
+        console.error('Microphone access failed:', error);
+        alert(uiText("Microphone check failed. Restart the app and retry."));
+      } finally {
+        setAsking(false);
+        onRecheck();
       }
     }
   };
@@ -62,18 +71,18 @@ export function PermissionWarning({
             <div className="flex items-center gap-2">
               {!hasMicrophone && <Mic className="h-4 w-4" />}
               {!hasSystemAudio && <Speaker className="h-4 w-4" />}
-              {!hasMicrophone && !hasSystemAudio ? uiText("Permissions Required") : !hasMicrophone ? uiText("Microphone Permission Required") : uiText("System Audio Permission Required")}
+              {!hasMicrophone && !hasSystemAudio ? uiText("Permissions Required") : !hasMicrophone ? uiText(isMacOS && micAccess === 3 ? "No microphone devices found" : "Check microphone access") : uiText("System Audio Permission Required")}
             </div>
           </AlertTitle>
           {/* Action Buttons */}
           <div className="mt-4 flex flex-wrap gap-2">
-            {isMacOS && !hasMicrophone && (
+            {isMacOS && !hasMicrophone && (micAccess === 0 || micAccess === 2) && (
               <button
-                onClick={openMicrophoneSettings}
+                disabled={asking} onClick={openMicrophoneSettings}
                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors"
               >
                 <Mic className="h-4 w-4" />
-                {uiText("Open Microphone Settings")}
+                {uiText(micAccess === 0 ? "Request Microphone Access" : "Open Microphone Settings")}
               </button>
             )}
             {isMacOS && !hasSystemAudio && (
@@ -96,7 +105,15 @@ export function PermissionWarning({
           </div>
           <AlertDescription className="text-amber-800 mt-2">
             {/* Microphone Warning */}
-            {!hasMicrophone && (
+            {!hasMicrophone && isMacOS && (
+              <p>{uiText([
+                "Click Request Microphone Access, then choose Allow in macOS.",
+                "Microphone access is restricted. Check Screen Time or contact your administrator.",
+                "Enable MeetNote Community in Privacy & Security → Microphone, then reopen the app.",
+                "Access granted. Check Sound → Input and reconnect the microphone."
+              ][micAccess] || "Microphone check failed. Restart the app and retry.")}</p>
+            )}
+            {!hasMicrophone && !isMacOS && (
               <>
                 <p className="mb-3">
                   {uiText("MeetNote Community needs access to your microphone to record meetings. No microphone devices were detected.")}

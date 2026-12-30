@@ -3610,12 +3610,13 @@ dependencies = [
 
 [[package]]
 name = "meetily"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "anyhow",
  "async-trait",
  "bytemuck",
  "bytes",
+ "cc",
  "chrono",
  "cidre",
  "clap 4.6.1",

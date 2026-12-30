@@ -1,0 +1,67 @@
+name: Community macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [distribution-mac]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 100
+    env:
+      MN_HEADLESS: '1'
+      MACOSX_DEPLOYMENT_TARGET: '14.2'
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare toolchain
+        run: |
+          uname -m
+          npm install -g pnpm@9.15.9
+          rustup update stable --no-self-update
+          rustup default stable
+          python3 -m venv target/dmg-env
+          target/dmg-env/bin/pip install dmgbuild==2.0.0
+      - name: Build from source
+        run: bash scripts/mac-source.sh
+      - name: Test and package
+        run: |
+          node frontend/tests/community/test.cjs
+          version=$(node -p "require('./frontend/package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          bash scripts/package-team-beta.sh
+          trap 'hdiutil detach "/Volumes/MeetNote Community $version"' EXIT
+          bash scripts/check-team-beta.sh "$version"
+          cd target/release/bundle/dmg
+          shasum -a 256 "MeetNote-Community-$version-arm64.dmg" > SHA256SUMS.txt
+          shasum -a 256 -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeetNote-arm64
+          path: |
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/dmg/SHA256SUMS.txt
+          if-no-files-found: error
+  publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MeetNote-arm64
+      - run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" *.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "MeetNote Community $GITHUB_REF_NAME" --notes "Apple Silicon · macOS 14.2+ · 临时签名，未经 Apple 公证，可能被 Gatekeeper 拦截。Ad-hoc signed, not notarized."
+        env:
+          GH_TOKEN: ${{ github.token }}

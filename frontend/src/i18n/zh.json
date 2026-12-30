@@ -1,4 +1,11 @@
 {
+  "Check microphone access": "检查麦克风",
+  "Request Microphone Access": "申请麦克风权限",
+  "Click Request Microphone Access, then choose Allow in macOS.": "点击「申请麦克风权限」，在系统弹窗中选择「允许」。",
+  "Microphone access is restricted. Check Screen Time or contact your administrator.": "麦克风访问受限，请检查屏幕使用时间或联系管理员。",
+  "Enable MeetNote Community in Privacy & Security → Microphone, then reopen the app.": "在「隐私与安全性 → 麦克风」中开启 MeetNote Community，然后重新打开应用。",
+  "Access granted. Check Sound → Input and reconnect the microphone.": "已获授权，但未检测到可用输入。请检查「声音 → 输入」并重新连接麦克风。",
+  "Microphone check failed. Restart the app and retry.": "麦克风检查失败，请重启应用后重试。",
   "\". Try a different search term.": "\" 的模型。请尝试不同的搜索词。",
   "% complete": "% 完成",
   "(saved on this device)": "(保存在此设备上)",

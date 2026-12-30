@@ -11,6 +11,7 @@ export interface PermissionStatus {
 }
 
 export function usePermissionCheck() {
+  const [micAccess, setMicAccess] = useState(-1);
   const [status, setStatus] = useState<PermissionStatus>({
     hasMicrophone: false,
     hasSystemAudio: false,
@@ -23,11 +24,13 @@ export function usePermissionCheck() {
 
     try {
       // Get audio devices to check for microphone and system audio availability
+      const access = navigator.userAgent.includes('Mac') ? await invoke<number>('microphone_status') : 3;
+      setMicAccess(access);
       const devices = await fetchAudioDevices();
 
       // Check for microphone devices (Input)
       const inputDevices = devices.filter(d => d.device_type === 'Input');
-      const hasMicrophone = inputDevices.length > 0;
+      const hasMicrophone = access === 3 && inputDevices.length > 0;
 
       // Check for system audio devices (Output)
       // On macOS, we need ScreenCaptureKit devices for system audio
@@ -61,28 +64,21 @@ export function usePermissionCheck() {
     }
   };
 
-  const requestPermissions = async () => {
-    try {
-      // Trigger audio permission by trying to access devices
-      await invoke('get_audio_devices');
-
-      // Recheck after triggering
-      setTimeout(() => {
-        checkPermissions();
-      }, 1000);
-    } catch (error) {
-      console.error('Failed to request permissions:', error);
-    }
-  };
-
   // Check permissions on mount
   useEffect(() => {
     checkPermissions();
+    const refresh = () => { void checkPermissions(); };
+    window.addEventListener('mn-mic-refresh', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('mn-mic-refresh', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
   return {
     ...status,
+    micAccess,
     checkPermissions,
-    requestPermissions,
   };
 }
