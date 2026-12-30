@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-**为中文会议和飞书协作改进的本地会议纪要工具** · macOS 14.2+ · Apple Silicon · 0.7.1 内测
+**为中文会议和飞书协作改进的本地会议纪要工具** · macOS 14.2+ · Apple Silicon · 0.7.2 内测
 
 一人安装，其他人照常开会。MeetNote 从你的 Mac 采集麦克风和系统声音，在本机生成带时间戳的字幕。会中可以看重点，会后可以回查原话、整理决策和待办。无需邀请会议机器人，也无需购买飞书智能纪要额度。
 
@@ -41,12 +41,27 @@
 - **希望会后生成完整纪要**：可再下载本机摘要模型，例如 Qwen3.5 2B（约 1.2 GB）。模型就绪后，本地转写和本地摘要可离线使用。
 - **已经使用 Codex 或 Claude**：在历史会议中选择对应 CLI，确认后交给工具处理带时间戳的逐字稿。上限 5 万字符，最多等待 3 分钟。离开预览前请另存 Markdown。CLI 在本机启动，内容仍可能传到外部服务。
 
+## 安装方式
+
+[GitHub Releases](https://github.com/decren/MeetNoteCommunity/releases) 提供通过构建测试的预发布包。请核对版本，选择 Apple Silicon DMG 和同版 SHA256SUMS.txt，在下载目录执行 `shasum -a 256 -c SHA256SUMS.txt`。校验通过后打开 DMG，将应用拖到 Applications。临时签名无法证明开发者身份，系统仍可能拦截，请勿关闭安全保护。
+
+### Homebrew 源码安装
+
+需要完整 Xcode、网络连接和足够的磁盘空间。首次安装会编译 Rust、FFmpeg 和前端。若提示 untrusted tap，先阅读[配方](https://github.com/decren/homebrew-tap/blob/main/Formula/meetnote-community.rb)，确认后运行 `brew trust --formula decren/tap/meetnote-community` 再重试。
+
+```bash
+brew tap decren/tap
+brew install --build-from-source decren/tap/meetnote-community
+brew test decren/tap/meetnote-community
+meetnote-community
+```
+
 ## 源码安装
 
 当前 DMG 尚未通过 Apple 公证。请保留系统安全保护。有开发环境的同事可按下面的步骤在自己的 Mac 编译。首次构建需要联网和足够的磁盘空间，可能超过半小时。
 
 1. 准备 完整 Xcode（首次打开并完成组件安装，终端执行 `xcodebuild -version` 应显示版本号。仅安装 Command Line Tools 无法编译音频依赖 cidre）、[Rust stable](https://rustup.rs/)、Node.js 22、CMake、pnpm 9.15.9。可用 Homebrew 安装 CMake，使用 `npm install -g pnpm@9.15.9` 安装 pnpm。
-2. 在终端执行以下命令。脚本会安装锁定的前端依赖、下载并校验 FFmpeg 源码、编译 FFmpeg 和 llama-helper，然后构建本地调试版应用。
+2. 在终端执行以下命令。脚本会安装锁定的前端依赖、下载并校验 FFmpeg 源码、编译 FFmpeg 和 llama-helper，然后构建本地发布版应用。
 
 ```bash
 git clone https://github.com/decren/MeetNoteCommunity.git
@@ -54,7 +69,7 @@ cd MeetNoteCommunity
 bash scripts/mac-source.sh
 ```
 
-3. 成功后 Finder 会选中 `target/debug/bundle/macos/MeetNote Community.app`。退出旧版后将新应用复制到“应用程序”。请勿关闭系统安全保护。
+3. 成功后 Finder 会选中 `target/release/bundle/macos/MeetNote Community.app`。退出旧版后将新应用复制到“应用程序”。请勿关闭系统安全保护。
 
 ## 第一次开会
 

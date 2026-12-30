@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-**Local meeting notes for Chinese-language meetings and Feishu** · macOS 14.2+ · Apple Silicon · 0.7.1 beta
+**Local meeting notes for Chinese-language meetings and Feishu** · macOS 14.2+ · Apple Silicon · 0.7.2 beta
 
 Only the person taking notes needs to install MeetNote. Everyone else joins the call as usual. MeetNote captures microphone and system audio on your Mac and creates a timestamped transcript locally. Follow highlights during the call, then review the original wording before sharing decisions and action items. No meeting bot or Feishu AI meeting minutes credits are required.
 
@@ -41,12 +41,27 @@ Meetily already included local recording, audio import, Whisper and Parakeet tra
 - **Full AI notes on your Mac:** Download a local summarization model such as Qwen3.5 2B (about 1.2 GB). Once the models are installed, local transcription and summarization work offline.
 - **Codex CLI or Claude Code:** Install and sign in to your preferred tool. Open a past meeting, select the tool, and confirm before sending the timestamped transcript. Each request accepts up to 50,000 characters and times out after three minutes. Save the preview as Markdown before leaving. A CLI running on your Mac may send content to an external service.
 
+## Installation options
+
+Check [GitHub Releases](https://github.com/decren/MeetNoteCommunity/releases) for tested prerelease builds. Download the Apple Silicon DMG and SHA256SUMS.txt from the same release. Run `shasum -a 256 -c SHA256SUMS.txt` in the download directory. If verification succeeds, open the DMG and drag the app into Applications. Ad-hoc signing does not authenticate the publisher. Keep Gatekeeper enabled.
+
+### Homebrew source install
+
+Requires full Xcode, network access and free disk space. If Homebrew reports an untrusted tap, review the [formula](https://github.com/decren/homebrew-tap/blob/main/Formula/meetnote-community.rb) before running `brew trust --formula decren/tap/meetnote-community` and retrying.
+
+```bash
+brew tap decren/tap
+brew install --build-from-source decren/tap/meetnote-community
+brew test decren/tap/meetnote-community
+meetnote-community
+```
+
 ## Build from source
 
 The current DMG has not been notarized by Apple. Keep macOS security protections enabled. If you have a development environment, you can build the app locally. The first build requires internet access and free disk space and may take more than 30 minutes.
 
 1. Install **full Xcode**, launch it, and finish installing its components. Run `xcodebuild -version` to verify the installation. Command Line Tools alone cannot build the `cidre` audio dependency. Also install [stable Rust](https://rustup.rs/), Node.js 22, CMake, and pnpm 9.15.9. You can install CMake with Homebrew and pnpm with `npm install -g pnpm@9.15.9`.
-2. Run the commands below. The script installs the locked frontend dependencies, downloads and verifies the FFmpeg source, compiles FFmpeg and llama-helper, and builds a local debug app.
+2. Run the commands below. The script installs the locked frontend dependencies, downloads and verifies the FFmpeg source, compiles FFmpeg and llama-helper, and builds a local release app.
 
 ```bash
 git clone https://github.com/decren/MeetNoteCommunity.git
@@ -54,7 +69,7 @@ cd MeetNoteCommunity
 bash scripts/mac-source.sh
 ```
 
-3. When the build succeeds, Finder selects `target/debug/bundle/macos/MeetNote Community.app`. Quit any older version before copying the new app to Applications.
+3. When the build succeeds, Finder selects `target/release/bundle/macos/MeetNote Community.app`. Quit any older version before copying the new app to Applications.
 
 ## Your first meeting
 
