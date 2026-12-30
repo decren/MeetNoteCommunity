@@ -245,7 +245,7 @@ export function SummaryPanel({
 
   return (
     <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden h-full w-full @container">
-      {/* Top-level actions — always visible, same pattern as TranscriptPanel */}
+      <CliNotes key={meeting.id} id={meeting.id}>
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-center w-full min-w-0 gap-2 flex-wrap">
           <div className="flex-shrink-0 min-w-0">
@@ -281,7 +281,7 @@ export function SummaryPanel({
         </div>
       </div>
 
-      <CliNotes key={meeting.id} id={meeting.id} />
+
       {isSummaryLoading ? (
         <div className="flex items-center justify-center flex-1">
           <div className="text-center">
@@ -328,6 +328,7 @@ export function SummaryPanel({
           )}
         </div>
       )}
+      </CliNotes>
     </div>
   );
 }

@@ -105,3 +105,26 @@ run().catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });
+
+async function checkCliJobs() {
+  const {readJob, runJob, updateJob} = load("cliJobs");
+  let complete;
+  const pending = runJob("A:codex", () => new Promise(resolve => {complete=resolve;}));
+  assert.ok(readJob("A:codex").started);
+  let duplicate = false;
+  await runJob("A:codex", async()=>{duplicate=true;return "duplicate";});
+  assert.equal(duplicate,false);
+  await runJob("B:codex", async()=>"B result");
+  complete("A result");
+  await pending;
+  assert.equal(readJob("B:codex").text,"B result");
+  assert.equal(readJob("A:codex").text,"A result");
+  assert.equal(readJob("A:claude"),undefined);
+  updateJob("A:codex",{text:"edit"});
+  await runJob("A:codex",async()=>null);
+  await runJob("A:codex",async()=>{throw "timeout";});
+  assert.equal(readJob("A:codex").text,"edit");
+  assert.equal(readJob("A:codex").error,"timeout");
+  console.log("CLI job isolation, cancel, duplicate and timeout tests passed");
+}
+checkCliJobs().catch(err=>{console.error(err); process.exitCode=1;});
