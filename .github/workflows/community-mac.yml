@@ -2,7 +2,7 @@ name: Community macOS
 on:
   workflow_dispatch:
   push:
-    branches: [distribution-mac]
+    branches: [distribution-mac, fix-sidecar]
     tags: ['v*']
 permissions:
   contents: read
