@@ -468,8 +468,26 @@ async fn get_audio_devices() -> Result<Vec<AudioDevice>, String> {
         .map_err(|e| format!("Failed to list audio devices: {}", e))
 }
 
+#[cfg(target_os = "macos")]
+extern "C" {
+    fn mn_mic_status() -> i32;
+    fn mn_mic_request() -> i32;
+}
+
+#[tauri::command]
+fn microphone_status() -> i32 {
+    #[cfg(target_os = "macos")]
+    unsafe { mn_mic_status() }
+    #[cfg(not(target_os = "macos"))]
+    { 3 }
+}
+
 #[tauri::command]
 async fn trigger_microphone_permission() -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    return tauri::async_runtime::spawn_blocking(|| unsafe { mn_mic_request() == 3 })
+        .await.map_err(|e| e.to_string());
+    #[cfg(not(target_os = "macos"))]
     trigger_audio_permission()
         .map_err(|e| format!("Failed to trigger microphone permission: {}", e))
 }
@@ -808,6 +826,7 @@ pub fn run() {
             whisper_engine::parallel_commands::prepare_audio_chunks,
             whisper_engine::parallel_commands::test_parallel_processing_setup,
             get_audio_devices,
+            microphone_status,
             trigger_microphone_permission,
             start_recording_with_devices,
             start_recording_with_devices_and_meeting,

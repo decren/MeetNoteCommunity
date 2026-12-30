@@ -1,3 +1,4 @@
+import { simplified } from '@/community/simplified';
 import { uiText } from '@/i18n/text';
 import { VirtualizedTranscriptView } from '@/components/VirtualizedTranscriptView';
 import { PermissionWarning } from '@/components/PermissionWarning';
@@ -35,7 +36,7 @@ export function TranscriptPanel({
   const { transcripts, transcriptContainerRef, copyTranscript } = useTranscripts();
   const { transcriptModelConfig, selectedLanguage } = useConfig();
   const { isRecording, isPaused } = useRecordingState();
-  const { checkPermissions, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
+  const { micAccess, isChecking, hasSystemAudio, hasMicrophone } = usePermissionCheck();
   const isLinux = useIsLinux();
 
   // Convert transcripts to segments for virtualized view
@@ -44,10 +45,10 @@ export function TranscriptPanel({
       id: t.id,
       timestamp: t.audio_start_time ?? 0,
       endTime: t.audio_end_time,
-      text: t.text,
+      text: simplified(t.text, selectedLanguage),
       confidence: t.confidence,
     })),
-    [transcripts]
+    [transcripts, selectedLanguage]
   );
 
   return (
@@ -101,7 +102,8 @@ export function TranscriptPanel({
           <PermissionWarning
             hasMicrophone={hasMicrophone}
             hasSystemAudio={hasSystemAudio}
-            onRecheck={checkPermissions}
+            micAccess={micAccess}
+            onRecheck={() => window.dispatchEvent(new Event('mn-mic-refresh'))}
             isRechecking={isChecking}
           />
         </div>

@@ -28,10 +28,10 @@ export function PermissionsStep() {
 
   // Request microphone permission
   const handleMicrophoneAction = async () => {
-    if (permissions.microphone === 'denied') {
+    if (navigator.userAgent.includes('Mac') && await invoke<number>('microphone_status') === 2) {
       // Try to open system settings
       try {
-        await invoke('open_system_settings');
+        await invoke('open_system_settings', { preferencePane: 'Privacy_Microphone' });
       } catch {
         alert(uiText("Please enable microphone access in System Preferences > Security & Privacy > Microphone"));
       }
@@ -63,7 +63,7 @@ export function PermissionsStep() {
     if (permissions.systemAudio === 'denied') {
       // Try to open system settings
       try {
-        await invoke('open_system_settings');
+        await invoke('open_system_settings', { preferencePane: 'Privacy_ScreenCapture' });
       } catch {
         alert(uiText("Please enable Audio Capture in System Settings → Privacy & Security → Audio Capture"));
       }

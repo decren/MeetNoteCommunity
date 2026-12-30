@@ -1,5 +1,6 @@
 'use client';
 
+import { simplified } from '@/community/simplified';
 import { uiText } from '@/i18n/text';
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode, MutableRefObject } from 'react';
 import { Transcript, TranscriptUpdate } from '@/types';
@@ -466,7 +467,7 @@ export function TranscriptProvider({ children }: { children: ReactNode }) {
     };
 
     const fullTranscript = transcripts
-      .map(t => `${formatTime(t.audio_start_time)} ${t.text}`)
+      .map(t => `${formatTime(t.audio_start_time)} ${simplified(t.text, localStorage.getItem('primaryLanguage') || 'zh')}`)
       .join('\n');
     navigator.clipboard.writeText(fullTranscript);
 
