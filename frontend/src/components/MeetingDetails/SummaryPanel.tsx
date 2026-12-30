@@ -87,6 +87,7 @@ export function SummaryPanel({
   isModelConfigLoading = false,
   onOpenModelSettings,
 }: SummaryPanelProps) {
+  const settingsOpener = useRef<() => void>(() => {});
   const [summaryLang, setSummaryLang] = useState<string | null>(null);
   const [summaryLangStorage, setSummaryLangStorage] = useState<SummaryLanguageStorage>('metadata');
   const [langPickerOpen, setLangPickerOpen] = useState(false);
@@ -245,7 +246,12 @@ export function SummaryPanel({
 
   return (
     <div className="flex-1 min-w-0 flex flex-col bg-white overflow-hidden h-full w-full @container">
-      <CliNotes key={meeting.id} id={meeting.id}>
+      <CliNotes key={meeting.id} id={meeting.id}
+        model={modelConfig.model ? [modelConfig.provider,modelConfig.model].filter(Boolean).join(" · ") : ""}
+        loading={isSummaryLoading || isModelConfigLoading}
+        settings={()=>settingsOpener.current()}
+        start={()=>void onGenerateSummary(customPrompt)}>
+      {choose => <>
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-center w-full min-w-0 gap-2 flex-wrap">
           <div className="flex-shrink-0 min-w-0">
@@ -253,7 +259,7 @@ export function SummaryPanel({
               modelConfig={modelConfig}
               setModelConfig={setModelConfig}
               onSaveModelConfig={onSaveModelConfig}
-              onGenerateSummary={onGenerateSummary}
+              onGenerateSummary={async () => choose()}
               onStopGeneration={onStopGeneration}
               customPrompt={customPrompt}
               summaryStatus={summaryStatus}
@@ -263,7 +269,7 @@ export function SummaryPanel({
               hasTranscripts={transcripts.length > 0}
               hasSummary={hasSummary}
               isModelConfigLoading={isModelConfigLoading}
-              onOpenModelSettings={onOpenModelSettings}
+              onOpenModelSettings={fn => { settingsOpener.current = fn; onOpenModelSettings?.(fn); }}
               languageSlot={transcripts.length > 0 || hasSummary ? languageSlot : undefined}
             />
           </div>
@@ -291,7 +297,7 @@ export function SummaryPanel({
         </div>
       ) : !hasSummary ? (
         <EmptyStateSummary
-          onGenerate={() => onGenerateSummary(customPrompt)}
+          onGenerate={choose}
           hasModel={modelConfig.provider !== null && modelConfig.model !== null}
           isGenerating={isSummaryLoading}
           error={summaryError}
@@ -328,6 +334,7 @@ export function SummaryPanel({
           )}
         </div>
       )}
+      </>}
       </CliNotes>
     </div>
   );

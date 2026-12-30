@@ -32,14 +32,34 @@ function Elapsed({ start }: { start: number }) {
 export function CliNotes({
   id,
   children,
+  model,
+  settings,
+  start,
+  loading,
 }: {
   id: string;
-  children: ReactNode;
+  model: string;
+  settings: () => void;
+  start: () => void;
+  loading: boolean;
+  children: (choose: () => void) => ReactNode;
 }) {
   const zh = language === "zh";
   const [tab, setTab] = useState<Provider | "local">(
     () => selection.get(id) ?? "local",
   );
+  const [choosing, setChoosing] = useState(false);
+  const [choice, setChoice] = useState(tab);
+  const choose = () => {
+    setChoice(tab);
+    setChoosing(true);
+  };
+  function view(p: typeof tab) {
+    selection.set(id, p);
+    setTab(p);
+    setEdit(false);
+    setChoosing(false);
+  }
   const [edit, setEdit] = useState(false);
   const codex = useSyncExternalStore(
     subscribe,
@@ -70,55 +90,96 @@ export function CliNotes({
     "403": zh ? "服务拒绝请求，请检查账号权限。" : "Access denied (403).",
   };
   function generate() {
-    if (tab === "local" || busy) return;
-    if (
-      text &&
-      !window.confirm(
-        zh
-          ? "新结果将替换当前草稿，继续吗？"
-          : "Replace this draft on success?",
-      )
-    )
+    if (busy || loading) return;
+    const provider = choice;
+    if (provider === "local") {
+      view(provider);
+      start();
       return;
-    setEdit(false);
-    void runJob(key, () =>
-      invoke<string | null>("cli_notes", { meetingId: id, provider: tab, zh }),
+    }
+    view(provider);
+    void runJob(id + ":" + provider, () =>
+      invoke<string | null>("cli_notes", { meetingId: id, provider, zh }),
     ).then((ok) => {
-      if (ok) toast.success(names[tab] + (zh ? " 纪要已生成" : " notes ready"));
+      if (ok)
+        toast.success(names[provider] + (zh ? " 纪要已生成" : " notes ready"));
     });
   }
   const button =
     "px-3 py-1.5 rounded-md hover:bg-slate-100 disabled:opacity-50";
   return (
     <>
-      <div className="flex flex-wrap gap-1 border-b p-2 text-xs">
-        {(["local", "codex", "claude"] as const).map((p) => (
-          <button
-            key={p}
-            aria-pressed={tab === p}
-            className={button + (tab === p ? " bg-blue-50 text-blue-700" : "")}
-            onClick={() => {
-              selection.set(id, p);
-              setTab(p);
-              setEdit(false);
-            }}
-          >
-            {p === "local" ? (zh ? "内置纪要" : "Summary") : names[p]}
-            {p !== "local" &&
-              (jobs[p]?.started
-                ? " …"
-                : jobs[p]?.error
-                  ? " !"
-                  : jobs[p]?.text
-                    ? " ✓"
-                    : "")}
-          </button>
-        ))}
-      </div>
+      {choosing && (
+        <section
+          className="shrink-0 max-h-[65%] overflow-auto p-4 border-b bg-slate-50 text-sm space-y-3"
+          aria-label={zh ? "选择生成方式" : "Choose generator"}
+        >
+          <div className="font-medium">
+            {zh ? "选择模型或 Agent" : "Choose model or agent"}
+          </div>
+          {(["local", "codex", "claude"] as const).map((p) => (
+            <div key={p} className="flex items-center gap-2">
+              <label className="flex flex-1 items-center gap-2 min-w-0 cursor-pointer">
+                <input
+                  type="radio"
+                  name="generator"
+                  checked={choice === p}
+                  onChange={() => setChoice(p)}
+                />
+                <span className="truncate">
+                  {p === "local"
+                    ? model || (zh ? "配置摘要模型" : "Configure model")
+                    : names[p]}
+                </span>
+              </label>
+              {p === "local" && (
+                <button
+                  className="text-blue-700"
+                  onClick={() => {
+                    setChoice("local");
+                    settings();
+                  }}
+                >
+                  {zh ? "更换模型" : "Change model"}
+                </button>
+              )}
+            </div>
+          ))}
+          <p className="text-xs text-slate-600">
+            {choice === "local"
+              ? zh
+                ? "使用当前摘要模型、语言和模板。"
+                : "Uses your configured model, language and template."
+              : zh
+                ? "逐字稿可能发至外部服务并消耗额度。新结果将替换该 Agent 的草稿。"
+                : "External processing may incur charges. Success replaces this agent’s draft."}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {(choice === "local" || jobs[choice]) && (
+              <button className={button} onClick={() => view(choice)}>
+                {zh ? "仅查看" : "View only"}
+              </button>
+            )}
+            <button
+              className={button + " ml-auto"}
+              onClick={() => setChoosing(false)}
+            >
+              {zh ? "取消" : "Cancel"}
+            </button>
+            <button
+              className="rounded-md bg-blue-600 text-white px-3 py-2 disabled:opacity-50"
+              disabled={busy || loading || (choice === "local" && !model)}
+              onClick={generate}
+            >
+              {zh ? "确认生成" : "Generate now"}
+            </button>
+          </div>
+        </section>
+      )}
       <div
         className={tab === "local" ? "flex flex-col flex-1 min-h-0" : "hidden"}
       >
-        {children}
+        {children(choose)}
       </div>
       {tab !== "local" && (
         <div className="flex flex-col flex-1 min-h-0">
@@ -129,15 +190,19 @@ export function CliNotes({
                 className="flex items-center gap-2 text-blue-700"
               >
                 <span className="animate-spin rounded-full border-2 border-blue-500 border-t-transparent w-4 h-4" />
-                {names[tab]} · {zh ? "后台生成中" : "Generating"}{" "}
+                <button className="underline" onClick={choose}>
+                  {names[tab]}
+                </button>{" "}
+                · {zh ? "后台生成中" : "Generating"}{" "}
                 <Elapsed start={job.started} />
               </div>
             ) : (
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <strong>{names[tab]}</strong>
                 <button
                   className="bg-blue-600 rounded-md px-3 py-1.5 text-white disabled:opacity-50"
-                  disabled={busy || edit}
-                  onClick={generate}
+                  disabled={edit}
+                  onClick={choose}
                 >
                   {zh
                     ? text
