@@ -20,7 +20,7 @@ bin=frontend/src-tauri/binaries
 ff=target/portable/ffmpeg-8.0.1/ffmpeg
 if [[ ! -x "$ff" ]]; then bash scripts/build-portable-ffmpeg.sh; fi
 install -m755 "$ff" "$bin/ffmpeg-$host"
-CMAKE_PROJECT_INCLUDE="$PWD/scripts/local-llama.cmake" cargo build --release --locked -p llama-helper
-install -m755 target/release/llama-helper "$bin/llama-helper-$host"
+CMAKE_PROJECT_INCLUDE="$PWD/scripts/local-llama.cmake" cargo build --target-dir target/helper-build --release --locked -p llama-helper
+install -m755 target/helper-build/release/llama-helper "$bin/llama-helper-$host"
 (cd frontend && pnpm exec tauri build --bundles app -- --locked)
 if [[ ${MN_HEADLESS:-0} != 1 ]]; then open -R "target/release/bundle/macos/MeetNote Community.app"; fi
