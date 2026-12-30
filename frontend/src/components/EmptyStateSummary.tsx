@@ -13,14 +13,14 @@ import {
 
 interface EmptyStateSummaryProps {
   onGenerate: () => void;
-  hasModel: boolean;
+  hasTranscript: boolean;
   isGenerating?: boolean;
   error?: string | null;
 }
 
 export function EmptyStateSummary({
   onGenerate,
-  hasModel,
+  hasTranscript,
   isGenerating = false,
   error = null,
 }: EmptyStateSummaryProps) {
@@ -51,7 +51,7 @@ export function EmptyStateSummary({
             <div>
               <Button
                 onClick={onGenerate}
-                disabled={!hasModel || isGenerating}
+                disabled={!hasTranscript || isGenerating}
                 className="gap-2"
               >
                 <Sparkles className="w-4 h-4" />
@@ -59,17 +59,17 @@ export function EmptyStateSummary({
               </Button>
             </div>
           </TooltipTrigger>
-          {!hasModel && (
+          {!hasTranscript && (
             <TooltipContent>
-              <p>{uiText("Please select a model in Settings first")}</p>
+              <p>{uiText("No transcript available")}</p>
             </TooltipContent>
           )}
         </Tooltip>
       </TooltipProvider>
 
-      {!hasModel && (
+      {!hasTranscript && (
         <p className="text-xs text-amber-600 mt-3">
-          {uiText("Please select a model in Settings first")}
+          {uiText("No transcript available")}
         </p>
       )}
     </motion.div>

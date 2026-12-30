@@ -298,7 +298,7 @@ export function SummaryPanel({
       ) : !hasSummary ? (
         <EmptyStateSummary
           onGenerate={choose}
-          hasModel={modelConfig.provider !== null && modelConfig.model !== null}
+          hasTranscript={transcripts.length > 0}
           isGenerating={isSummaryLoading}
           error={summaryError}
         />

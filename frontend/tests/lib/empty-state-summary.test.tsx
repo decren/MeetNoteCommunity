@@ -7,7 +7,7 @@ describe('empty summary state', () => {
     const html = renderToStaticMarkup(
       <EmptyStateSummary
         error="Summary request failed"
-        hasModel
+        hasTranscript
         onGenerate={() => {}}
       />,
     );
